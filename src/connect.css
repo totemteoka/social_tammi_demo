@@ -279,3 +279,11 @@ textarea.cx-in{height:84px;padding:11px 14px;resize:none}
 /* khung máy không được cuộn khi ô nhập trong trang đang trượt nhận focus; bảng ẩn không đổ bóng lên đáy màn hình */
 .screen{overflow:clip}
 .sheet:not(.on),#stTray:not(.on){box-shadow:none}
+/* ---------- cuộn mượt: kéo chuột trên máy tính, chạm trên điện thoại ---------- */
+html,body{overscroll-behavior:none}
+.phone{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.view,.sh-body,.rm-list,#reelBox{overscroll-behavior:contain}
+.phone img{-webkit-user-drag:none}
+.phone.dragging,.phone.dragging *{cursor:grabbing!important;user-select:none!important}
+/* trang và bảng đang ẩn thì không vẽ, giảm tải khi cuộn */
+.view.hide{visibility:hidden;transition:transform .4s cubic-bezier(.3,.8,.2,1),opacity .3s,visibility 0s .4s}

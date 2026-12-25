@@ -823,3 +823,69 @@ function tour(i,j,b){document.querySelectorAll('.guide .on').forEach(x=>x.classL
 paintMine();badge();
 const clock=()=>{sbar.firstElementChild.textContent=hm(Date.now());};clock();setInterval(clock,2e4);
 if(!S.incoming)setTimeout(()=>{const c=conv('haanh')||dmOf('haanh');if(S.incoming)return;S.incoming=1;c.msgs.push({id:nid(),f:'haanh',k:'text',x:'Quỳnh Anh ơi, tối thứ Bảy đi nghe acoustic không? 🎸',t:Date.now()});if(room!=='haanh')c.un++;save();refresh();if(room==='haanh')paintRoom();else banner(c);},14000);
+
+/* ============ KÉO CHUỘT ĐỂ CUỘN (máy tính) ============
+   Màn cảm ứng dùng cuộn gốc của trình duyệt; phần này chỉ xử lý chuột: kéo theo trục, có quán tính, hít trang cho thước phim và ảnh sản phẩm. */
+(()=>{
+  const ph=document.querySelector('.phone'),SKIP='input,textarea,select,[contenteditable="true"],.grab,.sh-h';
+  let d=null,raf=0,mv=null,left=0,goal=null,eat=false;
+  const scrolls=(el,y)=>{
+    if((y?el.scrollHeight-el.clientHeight:el.scrollWidth-el.clientWidth)<2)return false;
+    return /auto|scroll/.test(getComputedStyle(el)[y?'overflowY':'overflowX']);
+  };
+  const find=(el,y)=>{for(;el&&el!==ph;el=el.parentElement)if(scrolls(el,y))return el;return null;};
+  // bật lại hít trang thì Chrome kéo về trang cũ, nên phải đặt lại vị trí đích ngay sau đó
+  const free=(el,k,to)=>{el.style.scrollSnapType='';if(k){void el[k];el[k]=to;}el.style.scrollBehavior='';};
+  const stop=()=>{if(!mv)return null;cancelAnimationFrame(raf);const m=mv;goal?free(m,goal[0],goal[1]):free(m);mv=null;return m;};
+  const glide=(el,k,v,snap)=>{
+    const max=k==='scrollTop'?el.scrollHeight-el.clientHeight:el.scrollWidth-el.clientWidth;
+    const size=k==='scrollTop'?el.clientHeight:el.clientWidth,from=el[k],T=snap?110:325;
+    let to=from+v*325;
+    if(snap){const p=d.s0/size;to=(Math.abs(v)>.3?Math.round(p)+Math.sign(v):Math.round(from/size))*size;}
+    to=Math.max(0,Math.min(max,to));
+    if(Math.abs(to-from)<1){el[k]=to;free(el,k,to);return;}
+    mv=el;goal=snap?[k,to]:null;left=Math.abs(to-from);let t0=0;
+    const step=t=>{
+      if(!t0)t0=t;const e=Math.exp(-(t-t0)/T),x=to-(to-from)*e;
+      if(Math.abs(to-x)<.6){el[k]=to;free(el,k,to);mv=null;return;}
+      el[k]=x;left=Math.abs(to-x);raf=requestAnimationFrame(step);
+    };
+    raf=requestAnimationFrame(step);
+  };
+  ph.addEventListener('pointerdown',e=>{
+    eat=false;const m=stop(),was=!!m&&left>40&&m.contains(e.target);
+    if(e.pointerType!=='mouse'||e.button||e.target.closest(SKIP))return;
+    d={t:e.target,x:e.clientX,y:e.clientY,el:null,was,h:[]};
+  },true);
+  addEventListener('pointermove',e=>{
+    if(!d||e.pointerType!=='mouse')return;
+    if(!(e.buttons&1)){end();return;}
+    const dx=e.clientX-d.x,dy=e.clientY-d.y;
+    if(!d.el){
+      if(Math.hypot(dx,dy)<6)return;
+      const y=Math.abs(dy)>=Math.abs(dx),el=find(d.t,y);
+      if(!el){d=null;return;}
+      d.el=el;d.k=y?'scrollTop':'scrollLeft';d.v=y;d.s0=el[d.k];d.z=el.currentCSSZoom||1;d.p0=y?d.y+Math.sign(dy)*6:d.x+Math.sign(dx)*6;d.h.push([performance.now()-16,d.p0]);
+      d.snap=getComputedStyle(el).scrollSnapType.includes('mandatory');
+      el.style.scrollBehavior='auto';el.style.scrollSnapType='none';ph.classList.add('dragging');
+    }
+    const p=d.v?e.clientY:e.clientX,n=performance.now();
+    d.el[d.k]=d.s0-(p-d.p0)/d.z;
+    d.h.push([n,p]);while(d.h.length>2&&n-d.h[0][0]>90)d.h.shift();
+  });
+  function end(){
+    if(!d)return;
+    if(d.el){
+      const n=performance.now(),a=d.h[0],b=d.h[d.h.length-1];
+      const v=n-b[0]>60||b[0]-a[0]<1?0:Math.max(-3.2,Math.min(3.2,-(b[1]-a[1])/(b[0]-a[0])/d.z));
+      ph.classList.remove('dragging');glide(d.el,d.k,v,d.snap);
+    }
+    if(d.el||d.was){eat=true;setTimeout(()=>eat=false,60);}
+    d=null;
+  }
+  addEventListener('pointerup',end);addEventListener('pointercancel',end);addEventListener('blur',end);
+  addEventListener('click',e=>{if(eat&&ph.contains(e.target)){eat=false;e.preventDefault();e.stopImmediatePropagation();}},true);
+  ph.addEventListener('wheel',stop,{passive:true});
+  ph.addEventListener('dragstart',e=>e.preventDefault());
+  ph.addEventListener('selectstart',e=>{const t=e.target.nodeType===1?e.target:e.target.parentElement;if(t&&!t.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();});
+})();
